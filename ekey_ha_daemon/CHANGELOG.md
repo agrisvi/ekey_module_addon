@@ -3,6 +3,55 @@
 The Supervisor shows this file when an update is available, so each entry answers
 one question: should I install this, and does anything change for me afterwards?
 
+## 1.3.4
+
+- **Webhooks can switch a password-protected Shelly.** Put the user name and password in the
+  action's URL, for example
+  `http://admin:YourPassword@192.168.10.163/rpc/Switch.Set?id=0&on=true&toggle_after=3`.
+  The password is never sent in clear text, and the add-on log shows it as `***` when a call
+  fails. Write `https://` into the URL rather than relying on the Shelly to redirect from
+  `http://`, because the password does not follow a redirect. **Does anything change for
+  you?** Only if a webhook target accepts nothing but Basic authentication. It now answers
+  401, so remove the credentials or switch the target to Digest.
+
+- **Fixed: a Shelly with a password answered every second finger with "429 Too Many
+  Requests".** The add-on now reuses the Shelly's login nonce between calls instead of asking
+  for a new one each time. **Does anything change for you?** No. Over `https://` the relay
+  also switches a little faster.
+
+- **Fixed: "Enrollment in progress" stayed on screen after the scanner had already given up.**
+  A reading lost while the finger was on the sensor ends the enrollment on the scanner. The
+  page now says so at once instead of waiting two minutes. Enrol the finger again.
+
+- **Confirmations and error messages match the page.** They used to be the browser's own grey
+  box ("… says"), which ignored the dark and high-contrast themes. They are now part of the
+  page, and the button says what it will do, for example "Delete user" or "Reboot".
+
+- **Fixed: copying fingerprints from Home Assistant could report several as "not on the
+  scanner" after one slow answer.** A late answer from the scanner was taken as the answer to
+  the next command, and every later one shifted by one. Answers meant for an earlier request are
+  now dropped. Re-run a copy that showed such skips.
+- **Fixed: a finger on the scanner during a copy could stall a request for 15 seconds.** A read
+  the scanner does not answer now fails at once, and Home Assistant offers it for retry.
+- **The add-on log has one `audit:` line per action.** It says who did what and when: Home
+  Assistant, the admin page or a direct API call, with the address, the result and the duration.
+  Routine reads are left out.
+
+- **Deleting a user shows how far it has got.** With ten fingerprints it takes about 25
+  seconds, and the page used to show nothing meanwhile. It now counts down fingerprint by
+  fingerprint, and the user card stays locked until the scanner has confirmed the result.
+- **Fixed: after a refused action save, every later save failed too.** The page kept the
+  refused action and sent it again with every save. It now drops it.
+- **The access log reads better on a phone.** The Time column shows the time with the date
+  underneath instead of one long line, so the name and the actions next to it are no longer
+  squeezed onto three lines. Nothing changes on a wider screen.
+- **Fixed: touching the scanner while fingerprints were being copied mixed them up.** From
+  the touch on, every fingerprint read returned the one read before it (the log said
+  `response ID … does not match the outstanding request ID …`), so a copy could store a
+  template under the wrong finger. A touch is now reported as an access event and the read
+  keeps waiting for its own answer; an answer meant for an earlier read is discarded.
+  Re-copy anything copied while this happened.
+
 ## 1.3.3
 
 - **Copying fingerprints between scanners and listing them is faster.** Reading a

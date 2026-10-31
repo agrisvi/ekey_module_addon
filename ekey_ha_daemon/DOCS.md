@@ -34,13 +34,13 @@ HTTP/SSE API plus its own management pages.
 ## What the sidebar page can do here
 
 **ekey daemon** in the sidebar opens the **access log** — the last 100 access and action
-events, live. That is the landing page, not a tab. **Settings** in its header opens the
-admin page, and the tabs are there:
+events, live. That is the landing page, not a tab. **Settings**, the gear icon in its header,
+opens the admin page, and the tabs are there:
 
 | Tab | On the add-on |
 | --- | --- |
 | Users | Full — add users, enrol a finger with live progress, adopt a fingerprint enrolled on the device itself, delete |
-| Actions | LED, webhook, MQTT, KNX group write |
+| Actions | LED, webhook (also to a password-protected target, see below), MQTT, KNX group write |
 | Automations | Event (`match_ok` / `match_nok` / `touch`) × scope (any finger, or one) → actions |
 | MQTT / KNX | Full. Settings apply immediately |
 | System | Scanner identity, the serial port as a read-only row, LED brightness, a read-only clock, **Generate new API token**, and a control to clear the event ring |
@@ -65,6 +65,22 @@ else already owns each job:
 
 The daemon is started with `--no-serial-select --no-gpio`, so which product this is can
 be read off the process line rather than inferred from the environment.
+
+### Webhooks to a password-protected device (Shelly)
+
+Put the user name and password into the action's URL:
+
+```
+https://admin:YourPassword@192.168.10.163/rpc/Switch.Set?id=0&on=true&toggle_after=3
+```
+
+- **The password is safe on the wire and in the log.** The add-on answers the device's
+  Digest challenge, so the password is never sent in clear text. When a call fails, the log
+  shows it as `***`.
+- **Write `https://` directly.** The credentials do not follow an `http://` → `https://`
+  redirect.
+- **A target that accepts only Basic authentication answers 401.** Remove the credentials
+  from the URL, or switch the target to Digest.
 
 ### MQTT with the Mosquitto broker add-on
 

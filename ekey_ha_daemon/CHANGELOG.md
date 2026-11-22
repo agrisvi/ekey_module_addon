@@ -3,6 +3,50 @@
 The Supervisor shows this file when an update is available, so each entry answers
 one question: should I install this, and does anything change for me afterwards?
 
+## 1.3.5
+
+- **Fixed: the access log could show "The log could not be loaded" and nothing else.** It
+  happened once an automation ran three or more actions: the stored log entry was too long,
+  was cut off, and one cut entry broke the whole page. Long entries are now shortened
+  properly, and entries cut by an earlier version are shown again with "actions not
+  recorded". **Does anything change for you?** No. The log works again by itself after the
+  update.
+
+- **Fixed: saving an automation could change the order of its actions.** The actions in an
+  automation run one after another, but the form saved them in the order of the Actions tab,
+  not in the order they had. A relay placed before a slow webhook could end up behind it
+  again and then switch seconds late. The form now keeps the order, numbers the ticked
+  actions by run position, and adds a newly ticked action at the end. The GPIO action's pulse
+  field also shows its 10 s maximum and refuses more. **Does anything change for you?** Open
+  each automation once and check the numbers. If the order is not what you want, untick the
+  actions and tick them again in the order they should run, then save.
+
+- **The log no longer shows the whole API token.** Up to 1.3.4, every start printed it in
+  full on the Log tab, which every Home Assistant admin can open and which ends up in
+  support requests. The log now shows only the last four characters: `API token ends in
+  ...3f9a`. The integration still receives the token by itself. **Does anything change for
+  you?** Only if you copied the token from the log. Read it in Home Assistant under the ekey
+  entry's **Configure → API token** instead. Or use **Generate new API token** on the
+  System tab, which shows the new value once and hands it to the integration. See "Where to
+  find the API token" in the documentation.
+
+- **Fixed: a webhook to a `.local` name, such as `https://…@shelly1minig3-….local/…`,
+  failed with "Couldn't connect to server".** Home Assistant's DNS answers `.local` names
+  with only an IPv6 link-local address, which cannot be dialled. The add-on now asks the
+  network for the device's IPv4 address itself, as the ESP32 does. An MQTT broker given as
+  `.local` gets the same fix, unless TLS verification is on. A failed webhook now also logs
+  the reason, for example "Failed to connect to … port 443 after 2 ms: Network is
+  unreachable", instead of only the category. **Does anything change for you?** No. A URL
+  with an IP address works as before. You can switch back to the device's name, which keeps
+  working when its address changes.
+
+- **The System tab says where the IP address is set.** The standalone daemon got an IP
+  address card and Reboot / Shutdown buttons in this release. The add-on does not offer them,
+  because the host belongs to Home Assistant. Instead, a short note points to **Settings →
+  System → Network**. The licence notices are complete as well: the page icons (IBM Carbon,
+  Apache-2.0) are credited, and the image carries the full Apache-2.0 and LGPL-2.1 texts.
+  **Does anything change for you?** No.
+
 ## 1.3.4
 
 - **Webhooks can switch a password-protected Shelly.** Put the user name and password in the

@@ -12,8 +12,9 @@ HTTP/SSE API plus its own management pages.
 2. **Start**, then open the **Log** tab. Two lines matter:
    - `API token handed to Home Assistant (add-on discovery)` — the ekey integration
      receives the token by itself; see [below](#the-home-assistant-integration). The
-     token is also printed once, as `App API token (for the Home Assistant integration):
-     …`, and stays readable in `/data/ekey/app/token`.
+     log shows only the token's last four characters (`API token ends in ...1a2b`),
+     enough to tell which token a client holds. To see the whole value, see
+     [Where to find the API token](#where-to-find-the-api-token).
    - `app_pages: serving 3 page(s)` — confirms the add-on's pages will work.
 3. Open the pages: in the **ekey** sidebar panel (from the integration), choose this
    add-on's scanner in **Scanner or storage** — or use **Open Web UI** on this add-on's
@@ -41,9 +42,9 @@ opens the admin page, and the tabs are there:
 | --- | --- |
 | Users | Full — add users, enrol a finger with live progress, adopt a fingerprint enrolled on the device itself, delete |
 | Actions | LED, webhook (also to a password-protected target, see below), MQTT, KNX group write |
-| Automations | Event (`match_ok` / `match_nok` / `touch`) × scope (any finger, or one) → actions |
+| Automations | Event (`match_ok` / `match_nok` / `touch`) × scope (any finger, or one) → actions, run in the numbered order |
 | MQTT / KNX | Full. Settings apply immediately |
-| System | Scanner identity, the serial port as a read-only row, LED brightness, a read-only clock, **Generate new API token**, and a control to clear the event ring |
+| System | Scanner identity, the serial port as a read-only row, LED brightness, a read-only clock, **Generate new API token**, a control to clear the event ring, and a note on where the IP address is set |
 
 The page asks the daemon what it can do (`GET /app/v1/capabilities`) and hides the rest,
 so what you see is what this backend can actually run — no tab is offered that would
@@ -53,7 +54,13 @@ fail when used.
 backend: a recognised finger still fires its actions while Home Assistant is restarting,
 updating or broken.
 
-Three things the page deliberately does *not* offer in this deployment, because something
+**The actions of an automation run one after another**, in the order of the numbers next to
+the ticked actions. Saving keeps that order, and a newly ticked action goes to the end. To
+change the order, untick the actions and tick them again in the order they should run. Put
+a quick action before a slow one: a webhook to a device that does not answer holds the
+actions after it for up to 5 seconds.
+
+Four things the page deliberately does *not* offer in this deployment, because something
 else already owns each job:
 
 - **No serial-port picker** — the Supervisor owns the device assignment.
@@ -62,6 +69,9 @@ else already owns each job:
 - **No `gpio` action type** — the host's GPIO lines are not a container's to claim. To
   drive a relay, write a Home Assistant automation on the `ekey_access_granted` event, or
   use the `toggle_relay_on_granted` blueprint that ships with the integration.
+- **No IP address, reboot or shutdown controls** — the host is Home Assistant's. Set the
+  address under **Settings → System → Network**, and restart the host from **Settings →
+  System**.
 
 The daemon is started with `--no-serial-select --no-gpio`, so which product this is can
 be read off the process line rather than inferred from the environment.
@@ -81,6 +91,12 @@ https://admin:YourPassword@192.168.10.163/rpc/Switch.Set?id=0&on=true&toggle_aft
   redirect.
 - **A target that accepts only Basic authentication answers 401.** Remove the credentials
   from the URL, or switch the target to Digest.
+- **A `.local` name works too**, for example `https://admin:YourPassword@shelly1minig3-d0cf13c5f700.local/rpc/...`.
+  Home Assistant's own DNS answers such names with an IPv6 address the add-on cannot use, so
+  the add-on asks the network itself (mDNS). The log then shows a line such as
+  `webhook: shelly1minig3-….local is 192.168.10.166 (mDNS; …)`. A name keeps working when
+  the device gets a new address. The same applies to an MQTT broker given as `.local`,
+  except with TLS verification on: there, write the broker's IP address.
 
 ### MQTT with the Mosquitto broker add-on
 
@@ -126,6 +142,22 @@ integration reloads with it by itself. Only an older integration (before 1.3.2) 
 raises the *"ekey token no longer accepted"* notice, where entering the new token is the
 whole fix.
 
+### Where to find the API token
+
+The add-on's log shows only the last four characters, because the Log tab is open to every
+Home Assistant admin and log excerpts get pasted into support requests. The whole value
+is in two places:
+
+- **The integration has it.** **Settings → Devices & Services → ekey module App →** the
+  add-on's entry **→ Configure → API token**. The field shows the token the add-on
+  announced, and its last four characters match the log line.
+- **The System tab can issue a new one.** **Generate new API token** shows the new
+  value once on the page and announces it to the integration. Use this when the
+  integration does not have a token: an integration older than 1.3.2, or a log saying
+  *Could not announce the API token*. Copy the value into **Configure → API token**.
+
+The file itself is `/data/ekey/app/token` (`0600`), inside the add-on's container.
+
 The integration's **ekey** panel shows this add-on's pages too: choose its scanner in
 **Scanner or storage**.
 
@@ -162,7 +194,7 @@ that will not restart.
 | Sidebar page loads but the event log never updates | Only possible on a modified config: `ingress_stream` must stay `true`, or the Supervisor buffers the SSE stream. |
 | The access-log page says *The device is not answering at this address* | The page got no answer from the add-on. Check that the add-on is running and its log for a restart; when opening the page outside the sidebar by host name, a VPN that sends every name to its own DNS can make the name unresolvable — try the IP address. |
 | `unauthorized` while installing | The container image's package visibility. It must be public; the Supervisor holds no registry credentials. |
-| Integration connects but shows no users | No API token reached it. Check the log for `API token handed to Home Assistant`; with an integration older than 1.3.2, enter the token from the log under the entry's **Configure → API token**. |
+| Integration connects but shows no users | No API token reached it. Check the log for `API token handed to Home Assistant`; with an integration older than 1.3.2, use **Generate new API token** on the System tab and enter the value it shows under the entry's **Configure → API token** ([Where to find the API token](#where-to-find-the-api-token)). |
 | Log says *Could not announce the API token to Home Assistant* | The Supervisor refused the discovery message. The add-on retries every minute; until then, enter the token by hand as above. |
 | An SPI RS485 HAT does not appear in the `serial_port` dropdown | The host is missing its device-tree overlay — see below. |
 
@@ -196,12 +228,13 @@ custom lines survive OS updates.
 
 This add-on's container image contains software from the projects below in addition to
 the daemon itself. Most are unmodified builds installed from the Debian archive and
-linked dynamically; the two that are not are marked as exceptions in the table.
+linked dynamically; the three that are not are marked as exceptions in the table.
 
 | Component | Used under | Notes |
 | --- | --- | --- |
 | [cJSON](https://github.com/DaveGamble/cJSON) 1.7.19 | MIT | **Exception**: compiled directly into the daemon and the scanner library, not installed as a package. Unmodified upstream source. |
-| [LX/UI](https://github.com/dativa-lv/lx-ui) 2.3.2 | MIT | **Exception**: not a package either — it is part of the pages themselves. The sidebar and management pages carry its design tokens and its CSS reset inside their own `<style>` block, so the notice travels inside every copy of a page. CSS only: no Vue, no components, no npm dependency. © 2024-present SIA "ZZ Dats". |
+| [LX/UI](https://github.com/dativa-lv/lx-ui) 2.3.9 | MIT | **Exception**: not a package either — it is part of the pages themselves. The sidebar and management pages carry its design tokens and its CSS reset inside their own `<style>` block, so the notice travels inside every copy of a page. CSS only: no Vue, no components, no npm dependency. © 2024-present SIA "Dativa". |
+| [IBM Carbon icons](https://github.com/carbon-design-system/carbon) | Apache-2.0 | **Exception**: SVG icons inside the pages (header buttons, theme picker), taken from LX/UI's Carbon icon set. © IBM Corp.; LX/UI's MIT grant does not cover them. |
 | [GNU libmicrohttpd](https://www.gnu.org/software/libmicrohttpd/) | LGPL-2.1-or-later | The HTTP and SSE server. Dynamically linked, so you may replace it with your own build by substituting the shared library in the image — no relinking needed. |
 | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | **Apache-2.0** | ECDH and AES-GCM on the scanner link, and the self-signed HTTPS certificate. Upstream offers Apache-2.0 **or** GPL-2.0-or-later; this distribution takes Apache-2.0, so no GPL obligation attaches on its account. |
 | [libcurl](https://curl.se/) | curl licence (MIT/X style) | The `webhook` action type. |
@@ -223,7 +256,8 @@ docker exec addon_<slug>_ekey_ha_daemon ls  /usr/local/share/ekey/licenses/
 
 `THIRD_PARTY_LICENSES` is the notice itself. The `licenses/` directory holds one file per
 package, copied verbatim from that package's own Debian copyright file at image build
-time, plus `installed-versions.txt` recording the exact version each notice belongs to —
+time, the full `Apache-2.0` and `LGPL-2.1` texts those files refer to, plus
+`installed-versions.txt` recording the exact version each notice belongs to —
 a licence naming no version is guesswork the moment Debian ships a new one.
 
 The daemon itself is not covered by any of the above. Its open components are MIT; the

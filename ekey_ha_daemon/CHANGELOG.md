@@ -3,6 +3,37 @@
 The Supervisor shows this file when an update is available, so each entry answers
 one question: should I install this, and does anything change for me afterwards?
 
+## 1.3.7
+
+- **New: a scanner that was reset or re-flashed no longer leaves the add-on stuck.** The add-on
+  keeps a pairing key for the scanner; when the scanner no longer matches it (for example after
+  updating it with the ekey tool), the add-on used to show "no scanner" and the only cure was
+  deleting a file you cannot reach from Home Assistant. Now the admin page asks: **enter the old
+  system's pairing key** (nothing is deleted) or **set up as a new system**, which resets the
+  scanner and erases the old users, fingerprints, per-finger automations and the access log (you
+  type the API token to confirm). **System → Pairing key** shows the key so you can note it down.
+  **Does anything change for you?** Only when such a scanner is connected: you will see the
+  choice. Nothing changes for a scanner that is already paired.
+- **Fixed: the factory reset left the users behind.** After a reset the users stayed with all
+  their fingers marked "missing on scanner". It now erases users, per-finger automations and the
+  access log too. **Does anything change for you?** Only if you use the factory reset.
+- **Fixed: a scanner firmware update could stop at 99 %.** The page now reads the new version
+  fresh. **Does anything change for you?** No.
+- **Fixed: a firmware update on an older scanner firmware could stop halfway with "Failed to
+  fetch".** Such an update takes about 12 minutes; if the browser lost the connection to Home
+  Assistant for a moment, it gave up. The page now tries again by itself. **Does anything change
+  for you?** No; only a long update is more reliable.
+
+## 1.3.6
+
+- **New: update the scanner's firmware from the add-on's admin page** (System → Scanner
+  firmware, with a progress window). Only ekey-signed packages work, only a newer version than
+  the installed one is accepted, and a short interruption on the cable is retried by itself.
+  **Does anything change for you?** Nothing until you use it. An update takes 3–5 minutes, the
+  scanner restarts once, and users and fingerprints are kept. Scanners on firmware V3.1 are now
+  recognised automatically. While an update runs, the green and red result lights flash
+  instead of lighting steadily.
+
 ## 1.3.5
 
 - **Fixed: the access log could show "The log could not be loaded" and nothing else.** It

@@ -44,7 +44,7 @@ opens the admin page, and the tabs are there:
 | Actions | LED, webhook (also to a password-protected target, see below), MQTT, KNX group write |
 | Automations | Event (`match_ok` / `match_nok` / `touch`) × scope (any finger, or one) → actions, run in the numbered order |
 | MQTT / KNX | Full. Settings apply immediately |
-| System | Scanner identity, the serial port as a read-only row, LED brightness, a read-only clock, **Generate new API token**, a control to clear the event ring, and a note on where the IP address is set |
+| System | Scanner identity, the serial port as a read-only row, LED brightness, a read-only clock, **Generate new API token**, a control to clear the event ring, a note on where the IP address is set, and **Scanner firmware** (update the fingerprint scanner, see below) |
 
 The page asks the daemon what it can do (`GET /app/v1/capabilities`) and hides the rest,
 so what you see is what this backend can actually run — no tab is offered that would
@@ -75,6 +75,43 @@ else already owns each job:
 
 The daemon is started with `--no-serial-select --no-gpio`, so which product this is can
 be read off the process line rather than inferred from the environment.
+
+### Updating the scanner firmware
+
+**Settings → System → Scanner firmware** installs an ekey firmware package
+(`TIF_dLine_Fingerprint_V…_cmb_upd_V2.bin`) into the scanner over the RS485 line. Choose the
+file, check the version the page shows and press **Install…**. The file stays in your browser;
+the add-on only relays it, so nothing is stored.
+
+- It takes about 5 minutes and shows progress from 0 to 100 %. Keep the page open and the
+  scanner powered. **Cancel** works until the signature check is done (about 92 %); after that
+  the scanner restarts (about 30 seconds offline) and the page reports the new version.
+- Only a **newer** version is accepted. The same or an older package is refused and nothing is
+  changed. Users and fingerprints are kept.
+- A V3.1.x scanner speaks a newer protocol level than V3.0.x. The add-on learns the level from
+  the scanner, so no setting is needed.
+- Access events keep being processed during the upload; the green and red LED answers are
+  shown as flashing lights, because the scanner's own blue update light would hide the steady
+  ones.
+- The API is `/api/v1/firmware/…` (start, chunks, missing, state, authorize); the writes need
+  the API token. See the daemon's `API_DOCUMENTATION.md`.
+
+### A different scanner is connected
+
+A scanner only works with the system that holds its **pairing key**. If the scanner was reset or
+re-flashed with the ekey tool, or comes from another system, it no longer opens with the key stored
+in the add-on, and the admin page opens a window with two choices:
+
+- **It belongs to an existing system**: type that system's pairing key (its **System → Pairing
+  key → Show pairing key**, 32 hexadecimal digits). Nothing is deleted. A wrong key is refused and
+  changes nothing.
+- **Set up as a new system**: resets the scanner and **erases the people of the old system**: all
+  users and fingerprints, the automations that point to one finger, and the access log. Actions,
+  the other automations, MQTT, KNX and the API token are kept. You must type the API token.
+
+Before 1.3.7 the add-on stayed stuck here and the key file in `/data/ekey` could not be reached
+from Home Assistant; this window replaces that. **System → Pairing key → Show pairing key** shows the
+current key, so you can note it down before moving the scanner.
 
 ### Webhooks to a password-protected device (Shelly)
 

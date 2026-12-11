@@ -52,3 +52,14 @@ configuration:
       those bodies carry people's names, their finger slots, and fingerprint template
       data — and add-on logs are copied into every support bundle. Turn it on while
       debugging a specific problem, then turn it off again.
+  pairing_key:
+    name: Pairing key of an existing scanner
+    description: >-
+      If the scanner already belongs to another system (another Home Assistant, a
+      reinstalled add-on, the ekey tool), enter that system's pairing key here (32
+      hexadecimal digits; find it under System → Pairing key in the old system's page).
+      The scanner is taken over untouched. Leave it EMPTY for a brand-new scanner or if you
+      prefer to decide later: the add-on does not touch the scanner, and the Admin page
+      asks you to enter a key or set it up as a new system. A wrong key changes nothing.
+      The key is used once per value; to move the scanner again, enter the new key or use
+      the admin page.

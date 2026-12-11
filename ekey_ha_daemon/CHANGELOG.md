@@ -3,6 +3,25 @@
 The Supervisor shows this file when an update is available, so each entry answers
 one question: should I install this, and does anything change for me afterwards?
 
+## 1.3.8
+
+- **Changed: the add-on's sidebar entry is now called "ekey admin"** (it was "ekey daemon"), so
+  the two entries say what they are for: **ekey** for users and fingerprints, **ekey admin**
+  for the log, actions, automations and settings. **Does anything change for you?** Only the
+  name in the sidebar; the Supervisor applies it when the add-on is updated.
+- **Fixed: a fresh add-on no longer resets a used scanner by itself.** Without a stored pairing
+  key the add-on used to pair from scratch, and that erases the scanner. That wiped a scanner
+  moved from another system. Now the add-on leaves it alone and the Admin page opens **Set up the
+  scanner**: enter the old system's pairing key (nothing is deleted) or set it up as a new
+  system (you type the API token). **Does anything change for you?** Yes, on a new installation, a
+  new USB converter or after a factory reset: open **Admin** and choose once. A scanner that is
+  already paired is not affected.
+- **New: option "Pairing key of an existing scanner".** Type the old system's key in the
+  Configuration tab before the first start and the scanner is taken over untouched, without the
+  window. Empty is safe: the window is shown instead.
+- **New: System → Show current API token**, so you can read the token you need for the typed
+  confirmations without the integration (sign in to Home Assistant as an administrator).
+
 ## 1.3.7
 
 - **New: a scanner that was reset or re-flashed no longer leaves the add-on stuck.** The add-on

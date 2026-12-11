@@ -16,11 +16,15 @@ HTTP/SSE API plus its own management pages.
      enough to tell which token a client holds. To see the whole value, see
      [Where to find the API token](#where-to-find-the-api-token).
    - `app_pages: serving 3 page(s)` — confirms the add-on's pages will work.
-3. Open the pages: in the **ekey** sidebar panel (from the integration), choose this
-   add-on's scanner in **Scanner or storage** — or use **Open Web UI** on this add-on's
-   Info tab. No token needed either way: Home Assistant has already authenticated you and
-   the Supervisor proxies the request. The add-on's own **ekey daemon** sidebar entry
-   ("Show in sidebar" on the Info tab) is optional since 1.3.2.
+3. **Sign in to Home Assistant with an administrator account.** The add-on's pages can change
+   users, automations and the API token, so its sidebar entry (**ekey admin**) is shown to
+   administrators only, and the pages are reachable only through Home Assistant's own login,
+   never by address alone. Then open the pages: in the **ekey** sidebar panel (from the integration), choose this
+   add-on's scanner under **Maintenance → Open scanner page** — or use the **ekey admin**
+   sidebar entry or **Open Web UI** on this add-on's Info tab. No token needed any of
+   these ways: Home Assistant has already authenticated you and the Supervisor proxies the
+   request. The **ekey admin** entry ("Show in sidebar" on the Info tab) is optional
+   since 1.3.2; it was called **ekey daemon** until 1.3.7.
 
 ## Options
 
@@ -30,11 +34,12 @@ HTTP/SSE API plus its own management pages.
 | `allow_external` | `false` | Allow connections from other machines on your network. Off means loopback plus the Supervisor's bridge only. **`/api/v1` is unauthenticated** — tick this only on a trusted network, and only deliberately. |
 | `api_bind_ip` | *(empty)* | Advanced; leave empty. Serves the REST API on one specific address instead, and wins over `allow_external`. Any value other than `0.0.0.0` replaces the Supervisor's bridge listener, so the sidebar panel and the health watchdog stop working — the log warns when that happens. |
 | `require_token` | `false` | Require the API token on the scanner API (`/api/v1`) too, not only on users and automations — as an ekey ESP32 device does. Recommended together with `allow_external`. The integration receives the token automatically; the pages through Home Assistant and the health watchdog keep working. Restart the add-on after changing it. |
+| `pairing_key` | *(empty)* | The pairing key of the system the scanner **already belongs to**. Moving a scanner from another Home Assistant, reinstalling the add-on or restoring a backup onto new hardware: enter the old system's key (32 hexadecimal digits, from its **System → Pairing key**) and the scanner is taken over untouched. **Empty is safe too:** the add-on does not touch the scanner and the admin page asks you to choose (see *The scanner has no key here yet* below). A wrong key changes nothing and the page asks what to do. Used once per value; after that the key is kept in `/data/ekey`. |
 | `log_request_bodies` | `false` | Write request bodies to the log. They carry user names and fingerprint template hex, and add-on logs are copied into support bundles. Turn it on while debugging, then off. |
 
 ## What the sidebar page can do here
 
-**ekey daemon** in the sidebar opens the **access log** — the last 100 access and action
+**ekey admin** in the sidebar opens the **access log** — the last 100 access and action
 events, live. That is the landing page, not a tab. **Settings**, the gear icon in its header,
 opens the admin page, and the tabs are there:
 
@@ -44,7 +49,7 @@ opens the admin page, and the tabs are there:
 | Actions | LED, webhook (also to a password-protected target, see below), MQTT, KNX group write |
 | Automations | Event (`match_ok` / `match_nok` / `touch`) × scope (any finger, or one) → actions, run in the numbered order |
 | MQTT / KNX | Full. Settings apply immediately |
-| System | Scanner identity, the serial port as a read-only row, LED brightness, a read-only clock, **Generate new API token**, a control to clear the event ring, a note on where the IP address is set, and **Scanner firmware** (update the fingerprint scanner, see below) |
+| System | Scanner identity, the serial port as a read-only row, **Name & certificate** (host name and service name, shown but not editable here), LED brightness, a read-only clock, a note on where the IP address is set, **Generate new API token**, **Pairing key** (show the key that ties this system to the scanner, see below), **Clear log…** (empties the event ring) and **Scanner firmware** (update the fingerprint scanner, see below) |
 
 The page asks the daemon what it can do (`GET /app/v1/capabilities`) and hides the rest,
 so what you see is what this backend can actually run — no tab is offered that would
@@ -64,8 +69,9 @@ Four things the page deliberately does *not* offer in this deployment, because s
 else already owns each job:
 
 - **No serial-port picker** — the Supervisor owns the device assignment.
-- **No device-name / certificate card** — ingress already terminates TLS, and the
-  container has no avahi to publish a name with.
+- **No editable name or certificate** — the **Name & certificate** card only shows the host
+  name and the service name. Ingress already terminates TLS, the host name belongs to Home
+  Assistant, and the container has no avahi to publish a name with.
 - **No `gpio` action type** — the host's GPIO lines are not a container's to claim. To
   drive a relay, write a Home Assistant automation on the `ekey_access_granted` event, or
   use the `toggle_relay_on_granted` blueprint that ships with the integration.
@@ -83,9 +89,14 @@ be read off the process line rather than inferred from the environment.
 file, check the version the page shows and press **Install…**. The file stays in your browser;
 the add-on only relays it, so nothing is stored.
 
-- It takes about 5 minutes and shows progress from 0 to 100 %. Keep the page open and the
-  scanner powered. **Cancel** works until the signature check is done (about 92 %); after that
-  the scanner restarts (about 30 seconds offline) and the page reports the new version.
+- It takes about 3–5 minutes (up to about 12 on an older scanner firmware such as V3.0.83) and
+  shows progress from 0 to 100 %. Keep the page open and the scanner powered. **Cancel** works
+  until the signature check is done (about 92 %); after that the scanner restarts (about 30
+  seconds offline) and the page reports the new version.
+- If the connection between your browser and Home Assistant drops for a moment during the
+  upload, the page waits a few seconds and sends the same part again by itself (up to 8 times).
+  A scanner that keeps failing, or a longer break, stops the update with a message; the
+  scanner keeps what it has received and you can start the update again.
 - Only a **newer** version is accepted. The same or an older package is refused and nothing is
   changed. Users and fingerprints are kept.
 - A V3.1.x scanner speaks a newer protocol level than V3.0.x. The add-on learns the level from
@@ -96,22 +107,46 @@ the add-on only relays it, so nothing is stored.
 - The API is `/api/v1/firmware/…` (start, chunks, missing, state, authorize); the writes need
   the API token. See the daemon's `API_DOCUMENTATION.md`.
 
+### The scanner has no key here yet
+
+A new installation (or a new USB converter, which gets a new key file name) has no pairing key
+stored for the scanner. Since 1.3.8 the add-on **does not reset the scanner by itself** in that
+case: a scanner that was moved from another system would lose everything. The add-on stays
+without a scanner and the admin page opens the window **Set up the scanner** (within about 15
+seconds of opening the page; the log page does not show it, open **Admin**). It has the same two
+choices as below:
+
+- **The scanner was used before** (another Home Assistant, a reinstall, a backup restore): enter
+  that system's pairing key. Nothing is deleted.
+- **The scanner is new**, or you do not need what is in it: **Set up as a new system**. It resets
+  the scanner and erases the people stored in it (you type the API token to confirm).
+
+To skip the window, type the key into the add-on option **Pairing key** before the first start
+(Configuration tab). The add-on hands it to the program once, keeps it in `/data/ekey`, and the
+window does not appear.
+
 ### A different scanner is connected
 
 A scanner only works with the system that holds its **pairing key**. If the scanner was reset or
 re-flashed with the ekey tool, or comes from another system, it no longer opens with the key stored
-in the add-on, and the admin page opens a window with two choices:
+in the add-on. The add-on keeps running without a scanner, and the admin page opens a window
+(within about 15 seconds of opening the page) with two choices:
 
 - **It belongs to an existing system**: type that system's pairing key (its **System → Pairing
-  key → Show pairing key**, 32 hexadecimal digits). Nothing is deleted. A wrong key is refused and
-  changes nothing.
+  key → Show pairing key**, 32 hexadecimal digits; spaces and a leading `key:` are ignored).
+  Nothing is deleted. A wrong key is refused with *"You entered an incorrect key value!"* and
+  changes nothing, so you can try again.
 - **Set up as a new system**: resets the scanner and **erases the people of the old system**: all
   users and fingerprints, the automations that point to one finger, and the access log. Actions,
   the other automations, MQTT, KNX and the API token are kept. You must type the API token.
 
+The window only appears when the scanner answered but did not accept the key. If it says the
+scanner is not waiting for a choice, the problem is elsewhere (cable, serial port, another program
+talking to the scanner): fix that first, **do not** choose "new system".
+
 Before 1.3.7 the add-on stayed stuck here and the key file in `/data/ekey` could not be reached
-from Home Assistant; this window replaces that. **System → Pairing key → Show pairing key** shows the
-current key, so you can note it down before moving the scanner.
+from Home Assistant; this window replaces that. **System → Pairing key → Show pairing key** (it asks
+for the API token) shows the current key, so you can note it down before moving the scanner.
 
 ### Webhooks to a password-protected device (Shelly)
 
@@ -162,7 +197,7 @@ literally. For a JSON payload, quote the text tokens and leave the two numbers b
 
 ## The Home Assistant integration
 
-Install **[ekey module App](https://github.com/agrisvi/ekey_module_app)** through HACS
+Install **[ekey module](https://github.com/agrisvi/ekey_module_app)** (the integration) through HACS
 (1.3.2 or later) and restart Home Assistant. With this add-on running, **Settings →
 Devices & Services** then shows **"ekey add-on found"** — press **Submit**. There is no
 token to paste: the add-on hands its API token over through the Supervisor (the log
@@ -185,7 +220,13 @@ The add-on's log shows only the last four characters, because the Log tab is ope
 Home Assistant admin and log excerpts get pasted into support requests. The whole value
 is in two places:
 
-- **The integration has it.** **Settings → Devices & Services → ekey module App →** the
+- **The System tab shows it, with or without the integration.** Open the add-on's page
+  (**Open Web UI**), **Settings → System → Show current API token**. This is what to use
+  when you installed the add-on on its own: the pages themselves need no token, but a few
+  actions (*Clear log…*, *Show pairing key…*, *Set up as a new system*) ask you to type it
+  as a confirmation, and this is where you copy it from. You must be signed in to Home
+  Assistant as an **administrator** to open the page, so use the administrator account.
+- **The integration has it.** **Settings → Devices & Services → ekey module →** the
   add-on's entry **→ Configure → API token**. The field shows the token the add-on
   announced, and its last four characters match the log line.
 - **The System tab can issue a new one.** **Generate new API token** shows the new
@@ -195,8 +236,8 @@ is in two places:
 
 The file itself is `/data/ekey/app/token` (`0600`), inside the add-on's container.
 
-The integration's **ekey** panel shows this add-on's pages too: choose its scanner in
-**Scanner or storage**.
+The integration's **ekey** panel shows this add-on's pages too: **Maintenance →** the
+scanner's **Open scanner page**.
 
 ## Storage
 
@@ -207,16 +248,20 @@ go looking from a shell.
 
 | Path | Contents |
 | --- | --- |
-| `/data/ekey/<device>.cfg` | The per-device pairing key. Losing it means re-pairing the scanner. |
+| `/data/ekey/<device>.cfg` | The per-device pairing key (also shown under **System → Pairing key**). If it is lost or no longer fits the scanner, the page offers the choice described under *A different scanner is connected*. |
 | `/data/ekey/app/token` | The API token, `0600`. |
 | `/data/ekey/app/*.json` | Users, actions, links, MQTT and KNX settings. |
 | `/data/ekey/app/events.ring` | The 100-slot log of access and action events, oldest overwritten first. |
 
-There is **no factory reset** on this backend — the page reports
-`factory_reset: false` and offers no such control. To start clean, use the individual
-controls instead: **Clear log…** on the System tab empties the event ring, users and
-fingerprints are deleted from the Users tab, and **Generate new API token** replaces
-the token.
+The admin page has **no factory-reset button** on this backend (it reports
+`factory_reset: false`). To start clean, use the individual controls instead: **Clear log…**
+on the System tab empties the event ring, users and fingerprints are deleted from the Users
+tab, **Generate new API token** replaces the token, and *Set up as a new system* (above)
+does all of it for the people at once. A scanner factory reset requested through the API
+(`/api/v1/device/factory-reset`) removes the pairing key and, since 1.3.7, also erases the
+users, the per-finger automations and the access log; actions, MQTT, KNX and the token stay.
+Since 1.3.8 the add-on restarts without a key afterwards, so you choose in the admin page
+(*Set up the scanner*) instead of it pairing the scanner again by itself.
 
 `/data/options.json` is the Supervisor's, not the daemon's. Nothing here writes to it,
 which is deliberate: wiping it would take `serial_port` with it and leave an add-on
@@ -228,6 +273,8 @@ that will not restart.
 | --- | --- |
 | Add-on stops immediately, log says *No serial device selected* | `serial_port` is unset. Configuration tab. |
 | *Failed to obtain persistent key* | Something else is talking to the same scanner. One daemon per scanner — stop the other one. |
+| *Failed to obtain session key* and the admin page asks about a different scanner | The scanner no longer opens with the stored pairing key (re-flashed or reset). Use the window: enter the old key, or set up as a new system ([A different scanner is connected](#a-different-scanner-is-connected)). |
+| A firmware update stops with *Failed to fetch* | The browser lost the connection to Home Assistant. Since 1.3.7 the page retries by itself; if it still stops, open the page again and start the update again — the scanner keeps the parts it received. |
 | Sidebar page loads but the event log never updates | Only possible on a modified config: `ingress_stream` must stay `true`, or the Supervisor buffers the SSE stream. |
 | The access-log page says *The device is not answering at this address* | The page got no answer from the add-on. Check that the add-on is running and its log for a restart; when opening the page outside the sidebar by host name, a VPN that sends every name to its own DNS can make the name unresolvable — try the IP address. |
 | `unauthorized` while installing | The container image's package visibility. It must be public; the Supervisor holds no registry credentials. |

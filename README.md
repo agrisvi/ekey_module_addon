@@ -2,12 +2,13 @@
 
 The backend for the **ekey module fingerprint scanner** (OEM version), packaged as a
 Home Assistant add-on. It talks to the scanner over RS485 and serves an HTTP/SSE API
-that the [ekey module App](https://github.com/agrisvi/ekey_module_app) integration
+that the [ekey module](https://github.com/agrisvi/ekey_module_app) integration
 consumes, plus its own management pages in the Home Assistant sidebar.
 
 ## Install
 
-1. **Settings → Add-ons → Add-on Store → ⋮ → Repositories**
+1. **Settings → Apps** (called **Add-ons** in earlier Home Assistant versions) **→ the store →
+   ⋮ → Repositories**
 2. Add `https://github.com/agrisvi/ekey_module_addon`
 3. Install **ekey module Daemon** from the list that appears
 4. **Configuration** tab → pick your RS485 converter from the `serial_port` dropdown →
@@ -15,16 +16,17 @@ consumes, plus its own management pages in the Home Assistant sidebar.
    installation setting, not something the web page changes.
 5. **Start**, then read the **Log** tab. `API token handed to Home Assistant (add-on
    discovery)` means the integration will receive the token by itself.
-6. Install the [ekey module App](https://github.com/agrisvi/ekey_module_app) integration
+6. Install the [ekey module](https://github.com/agrisvi/ekey_module_app) integration
    (1.3.2 or later) through HACS and restart Home Assistant. **Settings → Devices &
    services** then shows **"ekey add-on found"** — press **Submit**. There is no token to
    copy: the add-on hands it over through the Supervisor, and hands over a new one
    whenever you regenerate it.
-7. Open the pages from the integration's **ekey** sidebar panel: choose the add-on's
-   scanner under **Scanner or storage**. **Settings** in the page's header opens the
-   admin page. No token is needed; ingress requests are already authenticated by Home
-   Assistant. The add-on's own **ekey daemon** sidebar entry (Info tab → "Show in
-   sidebar") still works but is no longer needed.
+7. Sign in to Home Assistant with an **administrator** account (the add-on's pages are for
+   administrators only), then open the pages from the integration's **ekey** sidebar panel: choose the add-on's
+   scanner under **Maintenance → Open scanner page**. **Settings** in the page's header
+   opens the admin page. No token is needed; ingress requests are already authenticated
+   by Home Assistant. The add-on's own **ekey admin** sidebar entry (Info tab → "Show in
+   sidebar"; called **ekey daemon** until 1.3.7) still works but is no longer needed.
 
 With an integration older than 1.3.2, add it by hand instead: **Local — ekey-ha-daemon on
 this host (HTTP)**, host `127.0.0.1`, port `8080`, and the token from the log's
@@ -67,7 +69,7 @@ a matching image tag published before it lands, so an update is a pull, not a bu
 What changed is in [`ekey_ha_daemon/CHANGELOG.md`](ekey_ha_daemon/CHANGELOG.md), which
 the Supervisor also shows next to the update.
 
-The add-on, the [ekey module App](https://github.com/agrisvi/ekey_module_app)
+The add-on, the [ekey module](https://github.com/agrisvi/ekey_module_app)
 integration and the ekey ESP32 firmware share one version number since 1.3.2, so the
 same number means the same release on every side.
 
@@ -79,14 +81,24 @@ same number means the same release on every side.
 | `allow_external` | `false` | Allow connections from other machines on your network. `/api/v1` is **unauthenticated** unless `require_token` is on, so only tick this on a trusted network. |
 | `api_bind_ip` | *(empty)* | Advanced; leave empty. Serves the REST API on one specific address instead, at the cost of the sidebar panel and the health watchdog. |
 | `require_token` | `false` | Require the API token on the scanner API (`/api/v1`) too, as an ekey ESP32 device does. Recommended with `allow_external`. The integration, the pages through Home Assistant and the health watchdog keep working. Restart the add-on after changing it. |
+| `pairing_key` | *(empty)* | The pairing key of the system the scanner already belongs to. Enter the old system's key (**System → Pairing key** there) when you move a scanner or reinstall the add-on; the scanner is then taken over untouched. **Empty is safe:** the add-on leaves the scanner alone and the Admin page asks you to enter a key or set it up as a new system. Used once per value. |
 | `log_request_bodies` | `false` | Write request bodies to the add-on log. Off by default and worth leaving off: they carry people's names and fingerprint template hex, and add-on logs go into every support bundle. |
 
-## Two things that are easy to get wrong
+## Three things that are easy to get wrong
 
 **One daemon per scanner.** The daemon is an RS485 bus master and the scanner couples to
 a single master. Running this add-on and another daemon against the same scanner makes
 the second re-couple it mid-session, and pairing fails with *"Failed to obtain persistent
 key"*.
+
+**A scanner that was reset, re-flashed or has no key here yet needs a choice.** A scanner only
+works with the system that holds its pairing key. After a reset or an update with the ekey tool
+it no longer opens with the key stored in the add-on, and on a new installation there is no
+key yet (from 1.3.8 the add-on never resets a scanner by itself). The admin page then asks
+whether to *enter the old system's key* (nothing is deleted) or *set up as a new system* (erases the users,
+fingerprints, per-finger automations and the access log). The key of a working system is under
+**System → Pairing key**; note it down before you move a scanner. Details are in the
+Documentation tab.
 
 **The serial port is set here, not in the web page.** The ekey page has a port picker on
 other backends; the add-on starts the daemon with `--no-serial-select` so the page shows

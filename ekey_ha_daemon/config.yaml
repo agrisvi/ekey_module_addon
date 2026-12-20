@@ -1,6 +1,6 @@
 name: "ekey module Daemon"
 description: "HTTP/SSE bridge between the ekey module fingerprint scanner and Home Assistant"
-version: "1.3.8"
+version: "1.3.9"
 slug: "ekey_ha_daemon"
 url: "https://github.com/agrisvi/ekey_module_addon"
 init: false
@@ -75,11 +75,10 @@ uart: true
 # setting that should make that fallback unnecessary. Other serial add-ons that accept
 # by-id paths (Zigbee2MQTT, ESPHome) set it for the same reason.
 #
-# The by-id name is not cosmetic: the daemon files its persistent pairing key under the
-# BASENAME of the -d path, so the by-id form gives one stable file per converter
-# (…_23180001-if00-port0.cfg) where a bare ttyUSBn can point at a different scanner
-# after a replug — and then the daemon loads the wrong key and, because it believes it
-# has one, does not re-pair.
+# The by-id name keeps pointing at the same converter where a bare ttyUSBn can be a
+# different one after a replug. The pairing key does not depend on the name: the daemon
+# files it under the scanner's own serial number and finds it by trying the stored keys,
+# so changing the port to the same scanner on another converter needs no new pairing.
 udev: true
 
 map:

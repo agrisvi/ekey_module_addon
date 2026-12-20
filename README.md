@@ -100,6 +100,16 @@ fingerprints, per-finger automations and the access log). The key of a working s
 **System → Pairing key**; note it down before you move a scanner. Details are in the
 Documentation tab.
 
+**Replacing the scanner, or moving it to another USB converter, does not lose anything (from
+1.3.9).** The add-on keeps the pairing key under the scanner's own serial number and tries the
+stored keys at start, so the same scanner on another converter, or a scanner put back, is
+recognised without a question. The users, fingers and per-finger automations are filed under the
+same serial number: when another scanner is connected, the earlier one's people are kept as
+inactive and listed on the admin page under **People of a previous scanner**, where you can
+delete them or move them to the new scanner. The fingerprint templates themselves are not copied
+by that: push them to the new scanner from the Home Assistant integration (**ekey** panel →
+Maintenance), or enrol again.
+
 **The serial port is set here, not in the web page.** The ekey page has a port picker on
 other backends; the add-on starts the daemon with `--no-serial-select` so the page shows
 which port is in use and offers no control to change it. The Supervisor owns that

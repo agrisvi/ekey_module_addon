@@ -3,6 +3,50 @@
 The Supervisor shows this file when an update is available, so each entry answers
 one question: should I install this, and does anything change for me afterwards?
 
+## 1.3.9
+
+- **New: "Decide later" in the window that asks about the scanner.** When the add-on finds a
+  scanner it holds no key for, the admin page opens **Set up the scanner** over everything,
+  although typing the API token for "new system" needs the System tab behind it. The window can
+  now be closed with **Decide later** (or Esc); the scanner is not touched, and a banner at the top
+  of the page offers **Choose…** until you have decided. **Does anything change for you?** Nothing
+  to do; the window opens as before.
+
+- **New: "Delete all" for fingerprints that belong to no user.** After a new system or a scanner replacement the scanner can still hold many fingerprints with no user, and each had to be deleted one by one. The Users tab now has one **Delete all (N)…** button for them, with a confirmation. **Does anything change for you?** Nothing to do; the button only appears when there are such fingerprints.
+
+- **Fixed: "Add user" and "Enroll fingerprint…" on the admin page looked active but did nothing.** Without a typed name "Add user" ignored the click, and with no user "Enroll fingerprint…" put its hint far below the page, under a long list of unassigned fingerprints. The buttons are now greyed out until they can work. **Does anything change for you?** Nothing to do; type a name first, then "Add user", then "Enroll fingerprint…".
+
+- **New: people are kept per scanner, so replacing the scanner no longer wipes them or mixes them up.** Every user's fingers and every per-finger automation remember the serial number of the scanner they were enrolled on, and each access-log row says which scanner it came from. When you set the add-on up as a new system with another scanner, the earlier scanner's people are no longer deleted: they stay as *inactive* (they open nothing on the new scanner) and the Users tab gets a "People of a previous scanner" card where you can delete them or move them to the new scanner (their fingerprints then come back from the Home Assistant integration's database, so nobody enrols again). The log page shows the scanner next to a name once rows from more than one scanner exist. **Does anything change for you?** Nothing to do for an existing setup: your current users are adopted by the scanner that is connected on the first start. Only a scanner replacement behaves differently, as described.
+
+- **Fixed: a failed connection now says what the line did instead of going straight to the
+  pairing question.** The add-on counted any frame it received as "the scanner answered". It now
+  ignores a frame that is only a copy of its own request (some RS-485 converters send what they
+  transmit back to the receiver) and tells three cases apart: a scanner that answers but does not
+  accept the key (the *Set up the scanner* window, as before), damaged frames (check the A/B wires
+  and other bus masters), and silence (wrong converter, no power). **Does anything change for
+  you?** Nothing to do. A line that is damaged or silent now shows that in the log instead of a
+  pairing question. This was not seen on every converter: it was an echo of this kind on one test
+  converter once, and could not be reproduced afterwards.
+
+- **Fixed: the add-on's admin page accepted any text as "the API token" and then showed that
+  text as the real one.** Opened from the sidebar, the page lets you in whatever you type
+  (Home Assistant has already identified you), but it kept what you typed — or a value left
+  over from another scanner's page — and "Show token" displayed it. Actions that ask you to type
+  the token (setting up the scanner as a new system, showing the pairing key, clearing the
+  log) compare it with the real one, so they were refused with "token confirmation required".
+  The page now asks the add-on for the real token and no longer needs one typed.
+  **Does anything change for you?** Nothing to do. "Show token" now shows the real token, and
+  the confirmations accept it.
+- **Changed: the scanner's pairing key now follows the scanner, not the USB converter.** Before,
+  picking another converter (or the same one under another name) made the add-on think it was a
+  new scanner and ask for the old system's key. Now the add-on tries the keys it has stored and
+  recognises the scanner by its serial number. **Does anything change for you?** Changing the
+  **Serial port** in Configuration (Save, Restart) brings the same scanner up by itself, with no
+  question. A different scanner on that port still asks, and nothing is deleted. Existing keys
+  are moved over automatically on the first start; no action needed.
+- **Fixed: a scanner that does not answer is no longer reported as "key does not match".** A
+  cable or converter fault now says so in the log instead of opening the pairing question.
+
 ## 1.3.8
 
 - **Changed: the add-on's sidebar entry is now called "ekey admin"** (it was "ekey daemon"), so

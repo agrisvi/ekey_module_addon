@@ -109,8 +109,11 @@ the add-on only relays it, so nothing is stored.
 
 ### The scanner has no key here yet
 
-A new installation (or a new USB converter, which gets a new key file name) has no pairing key
-stored for the scanner. Since 1.3.8 the add-on **does not reset the scanner by itself** in that
+The pairing key is stored by the scanner's serial number, not by the USB converter, so changing
+the **Serial port** to the same scanner on another converter (Save, Restart) needs no new
+pairing: the add-on tries its stored keys and the right one opens it. Only a scanner it has no
+working key for (a new installation, or a scanner from another system) gets the window below.
+Such a scanner has no pairing key stored. Since 1.3.8 the add-on **does not reset the scanner by itself** in that
 case: a scanner that was moved from another system would lose everything. The add-on stays
 without a scanner and the admin page opens the window **Set up the scanner** (within about 15
 seconds of opening the page; the log page does not show it, open **Admin**). It has the same two
@@ -248,7 +251,7 @@ go looking from a shell.
 
 | Path | Contents |
 | --- | --- |
-| `/data/ekey/<device>.cfg` | The per-device pairing key (also shown under **System → Pairing key**). If it is lost or no longer fits the scanner, the page offers the choice described under *A different scanner is connected*. |
+| `/data/ekey/scanners/<serial number>.cfg` | The pairing key of one scanner, filed under the scanner's own serial number (also shown under **System → Pairing key**). The keys of several scanners (the add-on tries up to eight) can be kept side by side; it tries them and uses the one that opens the scanner. Keys of earlier versions (`/data/ekey/<device>.cfg`) are moved here on the first start. If it is lost or no longer fits the scanner, the page offers the choice described under *A different scanner is connected*. |
 | `/data/ekey/app/token` | The API token, `0600`. |
 | `/data/ekey/app/*.json` | Users, actions, links, MQTT and KNX settings. |
 | `/data/ekey/app/events.ring` | The 100-slot log of access and action events, oldest overwritten first. |
